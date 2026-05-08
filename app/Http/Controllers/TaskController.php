@@ -12,10 +12,13 @@ class TaskController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         $people = Person::with('tasks')->get();
         $tasks = Task::with('people')->get();
+        if ($request->wantsJson()) {
+            return response()->json($tasks);
+        }
 
         // Retorna a view 'dashboard' passando as duas variáveis
         return view('dashboard', compact('people', 'tasks'));
@@ -43,11 +46,14 @@ class TaskController extends Controller
                 ]);
             }
         }
+        if ($request->wantsJson()) {
+            return response()->json($task->load('people'), 201);
+        }
 
-        
 
-return redirect()->route('dashboard')
-       ->with('success', 'Tarefa criada com sucesso!');    }
+        return redirect()->route('dashboard')
+            ->with('success', 'Tarefa criada com sucesso!');
+    }
 
     /**
      * Display the specified resource.
@@ -70,7 +76,9 @@ return redirect()->route('dashboard')
             // Opcional: remove todos se nada for enviado (dica do guilherme)
             $task->people()->sync([]);
         }
-
+if ($request->wantsJson()) {
+            return response()->json($task->load('people'));
+        }
         // 3Carrega a relação atualizada para retornar no JSON
         return redirect()->route('dashboard')
             ->with('success', 'Tarefa atualizada com sucesso!');
@@ -80,9 +88,12 @@ return redirect()->route('dashboard')
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Task $task)
+    public function destroy(Request $request, Task $task)
     {
         $task->delete();
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Tarefa excluída com sucesso!']);
+        }
 
         return redirect()->route('dashboard')->with('success', 'Tarefa excluída com sucesso!');
     }

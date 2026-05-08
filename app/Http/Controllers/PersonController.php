@@ -13,14 +13,16 @@ class PersonController extends Controller
      * Display a listing of the resource.
      */
     
-public function index()
-    {
-       //Envia tanto as pessoas quanto as tarefas para preencher a tela
-        $people = Person::with('tasks')->get();
-        $tasks = Task::with('people')->get();
+public function index(Request $request)
+{
+    $people = Person::with('tasks')->get();
+    $tasks = Task::with('people')->get();
+    if ($request->wantsJson()) {
+        return response()->json($people);
+    }
 
-        return view('dashboard', compact('people', 'tasks'));
-    }    
+    return view('dashboard', compact('people', 'tasks'));
+} 
     
 
     /**
@@ -31,6 +33,9 @@ public function index()
         $person = Person::create($request->validated());
         if ($request->has('tasks')) {
         $person->tasks()->attach($request->input('tasks'));
+    }
+    if ($request->wantsJson()) {
+        return response()->json($person->load('tasks'), 200);
     }
 
         return redirect()->route('dashboard')->with('success', 'Pessoa criada com sucesso!');
@@ -55,16 +60,23 @@ if ($request->has('tasks')) {
         $person->tasks()->sync($request->input('tasks'));
     } else {
         $person->tasks()->sync([]);
+
     }
+    if ($request->wantsJson()) {
+            return response()->json($person->load('tasks'), 201);
+        }
         return redirect()->route('dashboard')->with('success', 'Pessoa atualizada com sucesso!');
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Person $person)
+    public function destroy(Request $request, Person $person)
     {
         $person->delete();
+        if ($request->wantsJson()) {
+        return response()->json(['message' => 'Excluído com sucesso']);
+    }
 
 return redirect()->route('dashboard')->with('success', 'Pessoa excluída com sucesso!');    }
 }
