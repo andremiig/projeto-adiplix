@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Task;
+use App\Models\Person;
 use Illuminate\Http\Request;
+use App\Http\Requests\TaskRequest;
 
 class TaskController extends Controller
 {
@@ -12,24 +14,40 @@ class TaskController extends Controller
      */
     public function index()
     {
-        return Task::with('people')->get();
+        $people = Person::with('tasks')->get();
+        $tasks = Task::with('people')->get();
+
+        // Retorna a view 'dashboard' passando as duas variáveis
+        return view('dashboard', compact('people', 'tasks'));
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(TaskRequest $request)
     {
-        $validate = $request->validate([
-            'title' => 'required',
-            'description' => 'nullable',
-            'status' => 'boolean',
-        ]);
+        $task = Task::create($request->validated());
 
-         $task = Task::create($validate);
+        $personIds = $request->input('people', []);
+        if (!empty($personIds)) {
+            // 3. Faz o vínculo na tabela pivô
+            $task->people()->attach($personIds);
 
-        return $task;
-    }
+            // 4. Registra no histórico para cada pessoa vinculada
+            foreach ($personIds as $personId) {
+                \App\Models\TaskHistory::create([
+                    'person_id'   => $personId,
+                    'task_id'     => $task->id,
+                    'action'      => 'assigned',
+                    'happened_at' => now()
+                ]);
+            }
+        }
+
+        
+
+return redirect()->route('dashboard')
+       ->with('success', 'Tarefa criada com sucesso!');    }
 
     /**
      * Display the specified resource.
@@ -43,17 +61,19 @@ class TaskController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Task $task)
+    public function update(TaskRequest $request, Task $task)
     {
-        $validate = $request->validate([
-            'title' => 'required',
-            'description' => 'nullable',
-            'status' => 'boolean',
+        $task->update($request->validated());
+        if ($request->has('people')) {
+            $task->people()->sync($request->input('people')); //dica do guilherme
+        } else {
+            // Opcional: remove todos se nada for enviado (dica do guilherme)
+            $task->people()->sync([]);
+        }
 
-        ]);
-        $task->update($validate);
-
-        return $task;
+        // 3Carrega a relação atualizada para retornar no JSON
+        return redirect()->route('dashboard')
+            ->with('success', 'Tarefa atualizada com sucesso!');
     }
 
 
@@ -64,6 +84,6 @@ class TaskController extends Controller
     {
         $task->delete();
 
-        return $task;
+        return redirect()->route('dashboard')->with('success', 'Tarefa excluída com sucesso!');
     }
 }

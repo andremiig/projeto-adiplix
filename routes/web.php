@@ -3,18 +3,12 @@
 use Illuminate\Support\Facades\Route;
 use App\Models\Person;
 use App\Models\Task;
+use App\Http\Controllers\PersonController;
+use App\Http\Controllers\TaskController;
 
-Route::get('/', function () {
-    return view('dashboard', [
-        'people' => Person::with('tasks')->get(),
-        'tasks' => Task::with('people')->get()
-    ]);
-});
+Route::get('/', [TaskController::class, 'index'])
+    ->name('dashboard');
 
-// CRUD pessoas (web)
-Route::post('/people', [PersonController::class, 'storeWeb']);
-Route::delete('/people/{person}', [PersonController::class, 'destroy']);
+Route::resource('tasks', TaskController::class);
 
-// CRUD tasks (web)
-Route::post('/tasks', [TaskController::class, 'storeWeb']);
-Route::delete('/tasks/{task}', [TaskController::class, 'destroy']);
+Route::resource('people', PersonController::class);
