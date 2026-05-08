@@ -1,5 +1,3 @@
-<pre>{{ var_export(session()->all(), true) }}</pre>
-
 <!DOCTYPE html>
 <html lang="pt-br">
 
@@ -14,7 +12,7 @@
         body { background-color: #f4f7f6; font-family: 'Inter', sans-serif; }
         .task-card { border: none; border-radius: 12px; transition: all 0.3s; }
         .task-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08); }
-        .avatar-item { width: 32px; height: 32px; border-radius: 50%; background: #6366f1; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; margin-left: -10px; border: 2px solid #fff; }
+        .avatar-item { width: 32px; height: 32px; border-radius: 50%; background: #6366f1; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; margin-left: -10px; border: 2px solid #fff; position: relative; }
         .avatar-item:first-child { margin-left: 0; }
         .cursor-pointer { cursor: pointer; }
         .task-list-scroll { max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px; background: #fff; }
@@ -26,36 +24,37 @@
 
     <div class="container py-5">
         
-        {{-- Mensagens de Erro --}}
-        @if ($errors->any())
-            <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm mb-4">
-                <div class="d-flex">
-                    <i class="bi bi-exclamation-octagon-fill me-2"></i>
-                    <ul class="mb-0">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @endif
+        {{-- Área de Mensagens de Feedback --}}
+        <div class="row">
+            <div class="col-12">
+                {{-- Sucesso --}}
+                @if(session('success'))
+                    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        {{ session('success') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
 
-        {{-- Mensagens de Sucesso --}}
-        @if(session('success') || session('status'))
-            <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4" role="alert">
-                <i class="bi bi-check-circle-fill me-2"></i>
-                {{ session('success') ?? session('status') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                {{-- Erro --}}
+                @if(session('error'))
+                    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm mb-4">
+                        <i class="bi bi-x-circle-fill me-2"></i>
+                        {{ session('error') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+
+                {{-- Warning --}}
+                @if(session('warning'))
+                    <div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm mb-4">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        {{ session('warning') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
             </div>
-        @endif
-        @if(session('warning'))
-    <div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm mb-4">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-        {{ session('warning') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
+        </div>
 
         <div class="d-flex justify-content-between align-items-center mb-5">
             <div>
@@ -142,50 +141,49 @@
         </div>
     </div>
 
-    {{-- MODAIS GERAIS --}}
+    {{-- MODAIS GERAIS (Cadastro) --}}
     <div class="modal fade" id="modalPessoa" tabindex="-1">
-    <div class="modal-dialog">
-        <form action="{{ route('people.store') }}" method="POST">
-            @csrf
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="fw-bold">Cadastrar Pessoa</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Nome</label>
-                        <input type="text" name="name" class="form-control" placeholder="Ex: João Silva" required>
+        <div class="modal-dialog">
+            <form action="{{ route('people.store') }}" method="POST">
+                @csrf
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="fw-bold">Cadastrar Pessoa</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">E-mail</label>
-                        <input type="email" name="email" class="form-control" placeholder="joao@exemplo.com" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-primary">Atribuir Tarefas Iniciais</label>
-                        <div class="task-list-scroll p-2">
-                            @foreach($tasks as $task)
-                                <div class="form-check border-bottom py-2 ms-1">
-                                    <input class="form-check-input" type="checkbox" name="tasks[]" value="{{ $task->id }}" id="new_person_t{{ $task->id }}">
-                                    <label class="form-check-label" for="new_person_t{{ $task->id }}">
-                                        {{ $task->title }}
-                                    </label>
-                                </div>
-                            @endforeach
-                            @if($tasks->isEmpty())
-                                <small class="text-muted d-block text-center">Nenhuma tarefa cadastrada ainda.</small>
-                            @endif
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Nome</label>
+                            <input type="text" name="name" class="form-control" placeholder="Ex: João Silva" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">E-mail</label>
+                            <input type="email" name="email" class="form-control" placeholder="joao@exemplo.com" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-primary">Atribuir Tarefas Iniciais</label>
+                            <div class="task-list-scroll p-2">
+                                @foreach($tasks as $task)
+                                    <div class="form-check border-bottom py-2 ms-1">
+                                        <input class="form-check-input" type="checkbox" name="tasks[]" value="{{ $task->id }}" id="new_person_t{{ $task->id }}">
+                                        <label class="form-check-label" for="new_person_t{{ $task->id }}">
+                                            {{ $task->title }}
+                                        </label>
+                                    </div>
+                                @endforeach
+                                @if($tasks->isEmpty())
+                                    <small class="text-muted d-block text-center">Nenhuma tarefa cadastrada.</small>
+                                @endif
+                            </div>
                         </div>
                     </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary w-100">Salvar Pessoa</button>
+                    </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="submit" class="btn btn-primary w-100">Salvar Pessoa</button>
-                </div>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
-</div>
 
     <div class="modal fade" id="modalTarefa" tabindex="-1">
         <div class="modal-dialog">
@@ -214,8 +212,9 @@
         </div>
     </div>
 
-    {{-- MODAIS DE TAREFAS (LOOP) --}}
+    {{-- MODAIS EM LOOP --}}
     @foreach($tasks as $task)
+        {{-- Visualizar Tarefa --}}
         <div class="modal fade" id="taskModal{{ $task->id }}" tabindex="-1">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
@@ -236,6 +235,7 @@
             </div>
         </div>
 
+        {{-- Editar Tarefa --}}
         <div class="modal fade" id="editTaskModal{{ $task->id }}" tabindex="-1">
             <div class="modal-dialog">
                 <form action="{{ route('tasks.update', $task->id) }}" method="POST">
@@ -264,8 +264,8 @@
         </div>
     @endforeach
 
-    {{-- MODAIS DE PESSOAS (LOOP) --}}
     @foreach($people as $person)
+        {{-- Visualizar Pessoa --}}
         <div class="modal fade" id="personModal{{ $person->id }}" tabindex="-1">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
@@ -291,6 +291,7 @@
             </div>
         </div>
 
+        {{-- Editar Pessoa --}}
         <div class="modal fade" id="editPersonModal{{ $person->id }}" tabindex="-1">
             <div class="modal-dialog">
                 <form action="{{ route('people.update', $person->id) }}" method="POST">
@@ -300,7 +301,6 @@
                         <div class="modal-body">
                             <div class="mb-3"><label class="form-label">Nome</label><input type="text" name="name" class="form-control" value="{{ $person->name }}" required></div>
                             <div class="mb-3"><label class="form-label">E-mail</label><input type="email" name="email" class="form-control" value="{{ $person->email }}" required></div>
-                            
                             <div class="mb-3">
                                 <label class="form-label fw-bold small text-primary">Vincular Tarefas</label>
                                 <div class="task-list-scroll p-2">

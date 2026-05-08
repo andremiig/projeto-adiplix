@@ -15,11 +15,10 @@ class PersonController extends Controller
     
 public function index()
     {
-        // Precisamos enviar tanto as pessoas quanto as tarefas para preencher a tela
+       //Envia tanto as pessoas quanto as tarefas para preencher a tela
         $people = Person::with('tasks')->get();
         $tasks = Task::with('people')->get();
 
-        // Altere 'dashboard' para o nome exato do seu arquivo .blade.php
         return view('dashboard', compact('people', 'tasks'));
     }    
     
